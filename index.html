@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Horloge · Chrono · Alarme</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg0:#f7f6f2;--bg1:#efede8;--bg2:#e4e1da;--bg3:#ffffff;
+  --tx0:#1a1917;--tx1:#4a4844;--tx2:#8a8784;
+  --acc:#1D9E75;--acc2:#378ADD;--acc3:#D85A30;
+  --brd:rgba(0,0,0,0.1);--brd2:rgba(0,0,0,0.18);
+  --shadow:rgba(0,0,0,0.08);
+}
+.dark{
+  --bg0:#111110;--bg1:#1a1918;--bg2:#242321;--bg3:#1f1e1d;
+  --tx0:#f0ede8;--tx1:#a8a5a0;--tx2:#666360;
+  --brd:rgba(255,255,255,0.08);--brd2:rgba(255,255,255,0.14);
+  --shadow:rgba(0,0,0,0.4);
+}
+html,body{height:100%;background:var(--bg0);color:var(--tx0);font-family:'Outfit',sans-serif;transition:background .3s,color .3s;}
+
+/* TOOLBAR */
+.toolbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:.75rem 1.5rem .5rem;position:sticky;top:0;z-index:20;background:var(--bg0);border-bottom:.5px solid var(--brd);transition:background .3s;}
+.tb-btn{font-family:'Outfit',sans-serif;font-size:.72rem;font-weight:500;letter-spacing:.07em;text-transform:uppercase;padding:5px 13px;border:.5px solid var(--brd2);border-radius:20px;background:transparent;color:var(--tx1);cursor:pointer;transition:background .15s,color .15s;}
+.tb-btn:hover{background:var(--bg2);}
+.tb-btn.active{background:var(--tx0);color:var(--bg0);}
+.tb-sep{width:.5px;height:18px;background:var(--brd2);margin:0 2px;}
+
+/* APP */
+.app{padding:1.5rem 1.25rem 3rem;max-width:1000px;margin:0 auto;}
+
+/* MAIN CLOCK */
+.main-clock{text-align:center;margin-bottom:1.5rem;padding:2rem 1rem 1.5rem;background:var(--bg1);border-radius:16px;border:.5px solid var(--brd);transition:background .3s,border-color .3s;}
+.clock-views{display:flex;align-items:center;justify-content:center;gap:2.5rem;flex-wrap:wrap;}
+.analog-wrap{position:relative;width:140px;height:140px;flex-shrink:0;}
+.analog-face{width:140px;height:140px;border-radius:50%;background:var(--bg3);border:.5px solid var(--brd2);box-shadow:0 2px 12px var(--shadow);position:relative;transition:background .3s;}
+.hand{position:absolute;left:50%;bottom:50%;transform-origin:50% 100%;border-radius:3px 3px 0 0;}
+.center-dot{position:absolute;width:8px;height:8px;background:var(--tx0);border-radius:50%;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;}
+.center-dot-inner{position:absolute;width:4px;height:4px;background:var(--acc3);border-radius:50%;top:50%;left:50%;transform:translate(-50%,-50%);z-index:6;}
+.time-display{font-family:'Share Tech Mono',monospace;font-size:clamp(3rem,10vw,5.5rem);font-weight:400;color:var(--tx0);letter-spacing:.04em;line-height:1;display:flex;align-items:baseline;justify-content:center;}
+.time-sep{animation:blink 1s step-end infinite;color:var(--tx2);}
+.time-sec{font-size:.52em;color:var(--tx2);align-self:flex-end;margin-bottom:.12em;margin-left:.08em;}
+.date-display{font-size:.88rem;color:var(--tx2);margin-top:.65rem;letter-spacing:.06em;text-transform:uppercase;font-weight:300;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.2;}}
+
+/* MODULES */
+.modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:1rem;}
+.module{background:var(--bg3);border:.5px solid var(--brd);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:background .3s,border-color .3s;}
+.module-header{display:flex;align-items:center;gap:8px;padding:.65rem 1rem .55rem;border-bottom:.5px solid var(--brd);}
+.module-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.dot-c{background:#1D9E75;}.dot-d{background:#378ADD;}.dot-a{background:#D85A30;}
+.module-title{font-size:.75rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2);}
+.module-status{margin-left:auto;font-size:.68rem;letter-spacing:.05em;text-transform:uppercase;color:var(--tx2);opacity:.7;}
+.module-body{padding:.9rem 1rem .8rem;flex:1;display:flex;flex-direction:column;gap:.65rem;}
+.mod-display{font-family:'Share Tech Mono',monospace;font-size:2.3rem;font-weight:400;color:var(--tx0);text-align:center;letter-spacing:.04em;line-height:1.2;transition:color .2s;}
+.mod-display.ac{color:#0F6E56;}.mod-display.ad{color:#185FA5;}
+.mod-display.ringing{animation:rpulse .4s ease-in-out infinite alternate;}
+@keyframes rpulse{from{opacity:1;transform:scale(1);}to{opacity:.4;transform:scale(1.04);}}
+
+/* LAPS */
+.laps-area{max-height:76px;overflow-y:auto;font-family:'Share Tech Mono',monospace;font-size:.73rem;color:var(--tx2);border-top:.5px solid var(--brd);padding-top:.4rem;display:flex;flex-direction:column;gap:2px;}
+.lap-row{display:flex;justify-content:space-between;padding:1px 0;}
+
+/* INPUTS */
+.module-inputs{display:flex;gap:5px;align-items:center;}
+.module-inputs input[type="number"],
+.module-inputs input[type="time"]{flex:1;min-width:0;font-family:'Share Tech Mono',monospace;font-size:.88rem;text-align:center;padding:5px 3px;border:.5px solid var(--brd2);border-radius:8px;background:var(--bg1);color:var(--tx0);outline:none;transition:background .3s;}
+.module-inputs input:focus{border-color:var(--acc2);}
+.input-sep{font-family:'Share Tech Mono',monospace;font-size:.95rem;color:var(--tx2);}
+
+/* BUTTONS */
+.module-controls{display:flex;gap:5px;}
+.btn{flex:1;font-family:'Outfit',sans-serif;font-size:.75rem;font-weight:500;letter-spacing:.05em;text-transform:uppercase;padding:6px 7px;border:.5px solid var(--brd2);border-radius:8px;background:transparent;color:var(--tx0);cursor:pointer;transition:background .12s,transform .1s;white-space:nowrap;}
+.btn:hover{background:var(--bg2);}
+.btn:active{transform:scale(.97);}
+.btn-c{border-color:#5DCAA5;color:#0F6E56;background:rgba(29,158,117,.07);}
+.btn-c:hover{background:rgba(29,158,117,.15);}
+.btn-d{border-color:#85B7EB;color:#185FA5;background:rgba(55,138,221,.07);}
+.btn-d:hover{background:rgba(55,138,221,.15);}
+.btn-a{border-color:#F0997B;color:#993C1D;background:rgba(216,90,48,.07);}
+.btn-a:hover{background:rgba(216,90,48,.15);}
+.btn-danger{border-color:#f09595;color:#a32d2d;}
+
+/* ALARM */
+.alarm-label-input{width:100%;font-family:'Outfit',sans-serif;font-size:.8rem;padding:5px 8px;border:.5px solid var(--brd2);border-radius:8px;background:var(--bg1);color:var(--tx0);outline:none;transition:background .3s;}
+.alarm-label-input:focus{border-color:var(--acc3);}
+.alarm-list{display:flex;flex-direction:column;gap:4px;max-height:90px;overflow-y:auto;}
+.alarm-item{display:flex;align-items:center;gap:7px;font-size:.78rem;padding:4px 6px;border-radius:8px;background:var(--bg1);transition:background .3s;}
+.alarm-item-time{font-family:'Share Tech Mono',monospace;font-weight:500;color:var(--tx0);font-size:.8rem;}
+.alarm-item-label{flex:1;color:var(--tx2);font-size:.73rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.atoggle{width:28px;height:16px;background:var(--bg2);border-radius:8px;cursor:pointer;position:relative;transition:background .2s;border:.5px solid var(--brd2);flex-shrink:0;}
+.atoggle.on{background:#1D9E75;border-color:#1D9E75;}
+.atoggle::after{content:'';position:absolute;width:10px;height:10px;background:white;border-radius:50%;top:2px;left:2px;transition:left .2s;}
+.atoggle.on::after{left:15px;}
+.adel{font-size:10px;cursor:pointer;color:var(--tx2);background:none;border:none;padding:0 2px;opacity:.6;transition:opacity .15s;font-family:'Outfit',sans-serif;}
+.adel:hover{opacity:1;color:#a32d2d;}
+.ringing-banner{display:none;background:rgba(153,60,29,.12);border:.5px solid #F0997B;border-radius:8px;padding:6px 10px;font-size:.78rem;color:#993C1D;text-align:center;animation:rpulse .6s ease infinite alternate;}
+.ringing-banner.show{display:block;}
+
+/* FULLSCREEN */
+.fs-overlay{display:none;position:fixed;inset:0;z-index:100;background:var(--bg0);flex-direction:column;align-items:center;justify-content:center;overflow:hidden;transition:background .3s;}
+.fs-overlay.show{display:flex;}
+.fs-close{position:fixed;top:1.25rem;right:1.25rem;font-size:1rem;cursor:pointer;color:var(--tx2);background:var(--bg1);border:.5px solid var(--brd2);border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;z-index:110;transition:background .15s;}
+.fs-close:hover{background:var(--bg2);}
+.fs-top{display:flex;flex-direction:column;align-items:center;gap:.3rem;margin-bottom:1.8rem;}
+.fs-clock-row{display:flex;align-items:center;gap:2.5rem;flex-wrap:wrap;justify-content:center;}
+.fs-time{font-family:'Share Tech Mono',monospace;font-size:clamp(4rem,16vw,10rem);font-weight:400;color:var(--tx0);letter-spacing:.04em;line-height:1;display:flex;align-items:baseline;}
+.fs-time-sep{animation:blink 1s step-end infinite;color:var(--tx2);}
+.fs-time-sec{font-size:.42em;color:var(--tx2);align-self:flex-end;margin-bottom:.12em;margin-left:.08em;}
+.fs-date{font-size:.9rem;color:var(--tx2);letter-spacing:.1em;text-transform:uppercase;font-weight:300;margin-top:.4rem;}
+.fs-analog-wrap{position:relative;width:180px;height:180px;flex-shrink:0;}
+.fs-analog-face{width:180px;height:180px;border-radius:50%;background:var(--bg3);border:.5px solid var(--brd2);box-shadow:0 2px 16px var(--shadow);position:relative;transition:background .3s;}
+.fs-divider{width:80%;max-width:500px;height:.5px;background:var(--brd);margin:.8rem 0 1.2rem;}
+.fs-modules{display:flex;gap:1.5rem;flex-wrap:wrap;justify-content:center;width:100%;max-width:860px;padding:0 1rem;}
+.fs-module{background:var(--bg1);border:.5px solid var(--brd);border-radius:14px;padding:.9rem 1.2rem .8rem;min-width:240px;flex:1;max-width:360px;display:flex;flex-direction:column;gap:.6rem;transition:background .3s;}
+.fs-module-header{display:flex;align-items:center;gap:7px;}
+.fs-module-title{font-size:.7rem;font-weight:500;letter-spacing:.09em;text-transform:uppercase;color:var(--tx2);}
+.fs-module-status{margin-left:auto;font-size:.65rem;letter-spacing:.05em;text-transform:uppercase;color:var(--tx2);opacity:.7;}
+.fs-mod-display{font-family:'Share Tech Mono',monospace;font-size:2.6rem;font-weight:400;color:var(--tx0);text-align:center;letter-spacing:.04em;line-height:1.15;}
+.fs-mod-display.ac{color:#0F6E56;}
+.fs-mod-display.ad{color:#185FA5;}
+.fs-mod-display.ringing{animation:rpulse .4s ease-in-out infinite alternate;}
+.fs-controls{display:flex;gap:5px;}
+.fs-laps{max-height:60px;overflow-y:auto;font-family:'Share Tech Mono',monospace;font-size:.7rem;color:var(--tx2);border-top:.5px solid var(--brd);padding-top:.35rem;display:flex;flex-direction:column;gap:2px;}
+
+/* SCROLLBARS */
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--brd2);border-radius:2px;}
+</style>
+</head>
+<body>
+<div id="root">
+
+<div class="toolbar">
+  <button class="tb-btn" id="btn-analog" onclick="toggleAnalog()">Analogique</button>
+  <div class="tb-sep"></div>
+  <button class="tb-btn" id="btn-theme" onclick="toggleTheme()">🌙 Nuit</button>
+  <button class="tb-btn" onclick="openFS()">⛶ Plein écran</button>
+</div>
+
+<div class="app">
+  <div class="main-clock">
+    <div class="clock-views">
+      <div class="analog-wrap" id="analog-wrap" style="display:none;">
+        <div class="analog-face" id="analog-face"></div>
+        <div class="center-dot"></div>
+        <div class="center-dot-inner"></div>
+      </div>
+      <div>
+        <div class="time-display">
+          <span id="main-hm">00:00</span>
+          <span class="time-sep">:</span>
+          <span class="time-sec" id="main-sec">00</span>
+        </div>
+        <div class="date-display" id="main-date"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modules">
+    <!-- CHRONO -->
+    <div class="module">
+      <div class="module-header">
+        <span class="module-dot dot-c"></span>
+        <span class="module-title">Chronomètre</span>
+        <span class="module-status" id="chrono-status">arrêté</span>
+      </div>
+      <div class="module-body">
+        <div class="mod-display" id="chrono-display">00:00.000</div>
+        <div class="module-controls">
+          <button class="btn btn-c" id="chrono-btn" onclick="chronoToggle()">Démarrer</button>
+          <button class="btn" onclick="chronoLap()" id="lap-btn" disabled>Tour</button>
+          <button class="btn" onclick="chronoReset()">Reset</button>
+        </div>
+        <div class="laps-area" id="laps" style="display:none;"></div>
+      </div>
+    </div>
+
+    <!-- COUNTDOWN -->
+    <div class="module">
+      <div class="module-header">
+        <span class="module-dot dot-d"></span>
+        <span class="module-title">Compte à rebours</span>
+        <span class="module-status" id="cd-status">prêt</span>
+      </div>
+      <div class="module-body">
+        <div class="mod-display" id="cd-display">00:05:00</div>
+        <div class="module-inputs">
+          <input type="number" id="cd-h" min="0" max="99" value="0" oninput="cdUpdate()">
+          <span class="input-sep">h</span>
+          <input type="number" id="cd-m" min="0" max="59" value="5" oninput="cdUpdate()">
+          <span class="input-sep">m</span>
+          <input type="number" id="cd-s" min="0" max="59" value="0" oninput="cdUpdate()">
+          <span class="input-sep">s</span>
+        </div>
+        <div class="module-controls">
+          <button class="btn btn-d" id="cd-btn" onclick="cdToggle()">Démarrer</button>
+          <button class="btn" onclick="cdReset()">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALARM -->
+    <div class="module">
+      <div class="module-header">
+        <span class="module-dot dot-a"></span>
+        <span class="module-title">Alarme</span>
+        <span class="module-status" id="alarm-status">inactive</span>
+      </div>
+      <div class="module-body">
+        <div class="ringing-banner" id="alarm-banner"></div>
+        <div class="module-inputs">
+          <input type="time" id="alarm-time" value="07:00">
+        </div>
+        <input type="text" class="alarm-label-input" id="alarm-label" placeholder="Étiquette (optionnel)">
+        <div class="module-controls">
+          <button class="btn btn-a" onclick="alarmAdd()">+ Ajouter</button>
+          <button class="btn btn-danger" id="alarm-stop-btn" onclick="alarmStop()" style="display:none;">Arrêter</button>
+        </div>
+        <div class="alarm-list" id="alarm-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FULLSCREEN -->
+<div class="fs-overlay" id="fs-overlay">
+  <div class="fs-close" onclick="closeFS()" title="Fermer (Échap)">✕</div>
+  <div class="fs-top">
+    <div class="fs-clock-row">
+      <div class="fs-analog-wrap" id="fs-analog" style="display:none;">
+        <div class="fs-analog-face" id="fs-face"></div>
+        <div class="center-dot" style="width:10px;height:10px;"></div>
+        <div class="center-dot-inner" style="width:5px;height:5px;"></div>
+      </div>
+      <div style="text-align:center;">
+        <div class="fs-time">
+          <span id="fs-hm">00:00</span>
+          <span class="fs-time-sep">:</span>
+          <span class="fs-time-sec" id="fs-sec">00</span>
+        </div>
+        <div class="fs-date" id="fs-date"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fs-divider"></div>
+
+  <div class="fs-modules">
+    <div class="fs-module">
+      <div class="fs-module-header">
+        <span class="module-dot dot-c"></span>
+        <span class="fs-module-title">Chronomètre</span>
+        <span class="fs-module-status" id="fs-chrono-status">arrêté</span>
+      </div>
+      <div class="fs-mod-display" id="fs-chrono-display">00:00.000</div>
+      <div class="fs-controls">
+        <button class="btn btn-c" id="fs-chrono-btn" onclick="chronoToggle()">Démarrer</button>
+        <button class="btn" id="fs-lap-btn" onclick="chronoLap()" disabled>Tour</button>
+        <button class="btn" onclick="chronoReset()">Reset</button>
+      </div>
+      <div class="fs-laps" id="fs-laps" style="display:none;"></div>
+    </div>
+
+    <div class="fs-module">
+      <div class="fs-module-header">
+        <span class="module-dot dot-d"></span>
+        <span class="fs-module-title">Compte à rebours</span>
+        <span class="fs-module-status" id="fs-cd-status">prêt</span>
+      </div>
+      <div class="fs-mod-display" id="fs-cd-display">00:05:00</div>
+      <div class="module-inputs" style="margin-bottom:2px;">
+        <input type="number" id="fs-cd-h" min="0" max="99" value="0" oninput="fsCdInput()">
+        <span class="input-sep">h</span>
+        <input type="number" id="fs-cd-m" min="0" max="59" value="5" oninput="fsCdInput()">
+        <span class="input-sep">m</span>
+        <input type="number" id="fs-cd-s" min="0" max="59" value="0" oninput="fsCdInput()">
+        <span class="input-sep">s</span>
+      </div>
+      <div class="fs-controls">
+        <button class="btn btn-d" id="fs-cd-btn" onclick="cdToggle()">Démarrer</button>
+        <button class="btn" onclick="cdReset()">Reset</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+const DAYS=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+const MONTHS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const pad=(n,d=2)=>String(n).padStart(d,'0');
+
+// THEME
+let dark=false;
+function toggleTheme(){
+  dark=!dark;
+  document.getElementById('root').classList.toggle('dark',dark);
+  document.getElementById('btn-theme').textContent=dark?'☀️ Jour':'🌙 Nuit';
+  document.getElementById('btn-theme').classList.toggle('active',dark);
+  try{localStorage.setItem('theme',dark?'dark':'light');}catch(e){}
+}
+(function(){try{if(localStorage.getItem('theme')==='dark'){dark=true;document.getElementById('root').classList.add('dark');document.getElementById('btn-theme').textContent='☀️ Jour';document.getElementById('btn-theme').classList.add('active');}}catch(e){}})();
+
+// ANALOG
+let showAnalog=false;
+function buildAnalogFace(id,r){
+  const face=document.getElementById(id);face.innerHTML='';
+  for(let i=0;i<60;i++){
+    const t=document.createElement('div');
+    const maj=i%5===0,h=maj?14:10,top=maj?4:6,tw=r*2,ro=tw/2-h/2-top;
+    t.style.cssText=`position:absolute;left:50%;top:${top}px;width:${maj?'2.5px':'1.5px'};height:${h}px;transform-origin:50% ${ro+h/2}px;transform:rotate(${i*6}deg);margin-left:${maj?'-1.25px':'-0.75px'};background:${maj?'var(--tx0)':'var(--tx2)'};border-radius:1px;`;
+    face.appendChild(t);
+  }
+}
+function makeHand(faceId,cls,w,h,ml,color){
+  const face=document.getElementById(faceId);
+  const hand=document.createElement('div');
+  hand.id=faceId+'-'+cls;
+  hand.style.cssText=`position:absolute;left:50%;bottom:50%;width:${w}px;height:${h}px;margin-left:${ml}px;transform-origin:50% 100%;border-radius:3px 3px 0 0;background:${color};`;
+  face.appendChild(hand);
+}
+function initAnalog(){
+  buildAnalogFace('analog-face',70);
+  makeHand('analog-face','hh',4,36,-2,'var(--tx0)');
+  makeHand('analog-face','mh',3,48,-1.5,'var(--tx0)');
+  makeHand('analog-face','sh',1.5,54,-.75,'var(--acc3)');
+  buildAnalogFace('fs-face',90);
+  makeHand('fs-face','hh',5,52,-2.5,'var(--tx0)');
+  makeHand('fs-face','mh',3.5,68,-1.75,'var(--tx0)');
+  makeHand('fs-face','sh',2,78,-1,'var(--acc3)');
+}
+function updateAnalog(h,m,s){
+  const hd=(h%12)*30+m*.5+s/120,md=m*6+s*.1,sd=s*6;
+  ['analog-face','fs-face'].forEach(id=>{
+    const hh=document.getElementById(id+'-hh'),mm=document.getElementById(id+'-mh'),ss=document.getElementById(id+'-sh');
+    if(hh){hh.style.transform=`rotate(${hd}deg)`;mm.style.transform=`rotate(${md}deg)`;ss.style.transform=`rotate(${sd}deg)`;}
+  });
+}
+function toggleAnalog(){
+  showAnalog=!showAnalog;
+  document.getElementById('analog-wrap').style.display=showAnalog?'block':'none';
+  document.getElementById('fs-analog').style.display=showAnalog?'block':'none';
+  document.getElementById('btn-analog').classList.toggle('active',showAnalog);
+  if(showAnalog)setTimeout(initAnalog,10);
+  try{localStorage.setItem('analog',showAnalog?'1':'0');}catch(e){}
+}
+(function(){try{if(localStorage.getItem('analog')==='1'){showAnalog=true;document.getElementById('analog-wrap').style.display='block';document.getElementById('fs-analog').style.display='block';document.getElementById('btn-analog').classList.add('active');setTimeout(initAnalog,50);}}catch(e){}})();
+
+// MAIN CLOCK
+function updateMainClock(){
+  const now=new Date();
+  const h=now.getHours(),m=now.getMinutes(),s=now.getSeconds();
+  const ds=pad(h)+':'+pad(m),sc=pad(s);
+  const dateStr=DAYS[now.getDay()]+' '+now.getDate()+' '+MONTHS[now.getMonth()]+' '+now.getFullYear();
+  document.getElementById('main-hm').textContent=ds;
+  document.getElementById('main-sec').textContent=sc;
+  document.getElementById('main-date').textContent=dateStr;
+  document.getElementById('fs-hm').textContent=ds;
+  document.getElementById('fs-sec').textContent=sc;
+  document.getElementById('fs-date').textContent=dateStr;
+  if(showAnalog)updateAnalog(h,m,s);
+  checkAlarms(now);
+}
+
+// FULLSCREEN
+let fsOpen=false;
+function openFS(){fsOpen=true;document.getElementById('fs-overlay').classList.add('show');}
+function closeFS(){fsOpen=false;document.getElementById('fs-overlay').classList.remove('show');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fsOpen)closeFS();});
+
+// CHRONO
+let cRunning=false,cStart=0,cElapsed=0,cRAF=null,lapCount=0,lapStart=0;
+function cfmt(ms){const t=Math.floor(ms);return pad(Math.floor(t/60000))+':'+pad(Math.floor((t%60000)/1000))+'.'+pad(t%1000,3);}
+function syncChrono(elapsed){
+  const txt=cfmt(elapsed);
+  document.getElementById('chrono-display').textContent=txt;
+  document.getElementById('fs-chrono-display').textContent=txt;
+}
+function cTick(){
+  const e=cElapsed+(performance.now()-cStart);
+  syncChrono(e);
+  if(cRunning)cRAF=requestAnimationFrame(cTick);
+}
+function chronoToggle(){
+  if(!cRunning){
+    cStart=performance.now();cRunning=true;
+    if(!lapStart)lapStart=cStart;
+    ['chrono-btn','fs-chrono-btn'].forEach(id=>document.getElementById(id).textContent='Pause');
+    ['chrono-status','fs-chrono-status'].forEach(id=>document.getElementById(id).textContent='en cours');
+    document.getElementById('chrono-display').className='mod-display ac';
+    document.getElementById('fs-chrono-display').className='fs-mod-display ac';
+    document.getElementById('lap-btn').disabled=false;
+    document.getElementById('fs-lap-btn').disabled=false;
+    cRAF=requestAnimationFrame(cTick);
+  } else {
+    cElapsed+=performance.now()-cStart;cRunning=false;cancelAnimationFrame(cRAF);
+    ['chrono-btn','fs-chrono-btn'].forEach(id=>document.getElementById(id).textContent='Reprendre');
+    ['chrono-status','fs-chrono-status'].forEach(id=>document.getElementById(id).textContent='en pause');
+    document.getElementById('chrono-display').className='mod-display';
+    document.getElementById('fs-chrono-display').className='fs-mod-display';
+  }
+}
+function chronoLap(){
+  if(!cRunning)return;
+  lapCount++;
+  const now=performance.now();
+  const tot=cElapsed+(now-cStart),lap=now-lapStart;lapStart=now;
+  const html=`<div class="lap-row"><span>Tour ${lapCount}</span><span>${cfmt(lap)}</span><span style="color:var(--tx2)">${cfmt(tot)}</span></div>`;
+  ['laps','fs-laps'].forEach(id=>{const la=document.getElementById(id);la.style.display='flex';la.insertAdjacentHTML('afterbegin',html);});
+}
+function chronoReset(){
+  cRunning=false;cancelAnimationFrame(cRAF);cElapsed=0;lapCount=0;lapStart=0;
+  ['chrono-display','fs-chrono-display'].forEach((id,i)=>{const el=document.getElementById(id);el.textContent='00:00.000';el.className=i===0?'mod-display':'fs-mod-display';});
+  ['chrono-btn','fs-chrono-btn'].forEach(id=>document.getElementById(id).textContent='Démarrer');
+  ['chrono-status','fs-chrono-status'].forEach(id=>document.getElementById(id).textContent='arrêté');
+  ['lap-btn','fs-lap-btn'].forEach(id=>document.getElementById(id).disabled=true);
+  ['laps','fs-laps'].forEach(id=>{const la=document.getElementById(id);la.style.display='none';la.innerHTML='';});
+}
+
+// COUNTDOWN
+let cdRunning=false,cdInterval=null,cdRemaining=0;
+function cdFmt(r){return pad(Math.floor(r/3600))+':'+pad(Math.floor((r%3600)/60))+':'+pad(r%60);}
+function syncCd(){
+  const txt=cdFmt(cdRemaining);
+  document.getElementById('cd-display').textContent=txt;
+  document.getElementById('fs-cd-display').textContent=txt;
+}
+function cdUpdate(){
+  if(cdRunning)return;
+  const h=parseInt(document.getElementById('cd-h').value)||0;
+  const m=parseInt(document.getElementById('cd-m').value)||0;
+  const s=parseInt(document.getElementById('cd-s').value)||0;
+  cdRemaining=h*3600+m*60+s;
+  document.getElementById('fs-cd-h').value=h;
+  document.getElementById('fs-cd-m').value=m;
+  document.getElementById('fs-cd-s').value=s;
+  syncCd();
+}
+function fsCdInput(){
+  if(cdRunning)return;
+  const h=parseInt(document.getElementById('fs-cd-h').value)||0;
+  const m=parseInt(document.getElementById('fs-cd-m').value)||0;
+  const s=parseInt(document.getElementById('fs-cd-s').value)||0;
+  cdRemaining=h*3600+m*60+s;
+  document.getElementById('cd-h').value=h;document.getElementById('cd-m').value=m;document.getElementById('cd-s').value=s;
+  syncCd();
+}
+function cdToggle(){
+  if(!cdRunning){
+    if(!cdRemaining){const h=parseInt(document.getElementById('cd-h').value)||0,m=parseInt(document.getElementById('cd-m').value)||0,s=parseInt(document.getElementById('cd-s').value)||0;cdRemaining=h*3600+m*60+s;}
+    if(!cdRemaining)return;
+    cdRunning=true;
+    ['cd-btn','fs-cd-btn'].forEach(id=>document.getElementById(id).textContent='Pause');
+    ['cd-status','fs-cd-status'].forEach(id=>document.getElementById(id).textContent='en cours');
+    document.getElementById('cd-display').className='mod-display ad';
+    document.getElementById('fs-cd-display').className='fs-mod-display ad';
+    cdInterval=setInterval(()=>{
+      cdRemaining--;syncCd();
+      if(cdRemaining<=0){
+        clearInterval(cdInterval);cdRunning=false;
+        document.getElementById('cd-display').className='mod-display ringing';
+        document.getElementById('fs-cd-display').className='fs-mod-display ringing';
+        ['cd-status','fs-cd-status'].forEach(id=>document.getElementById(id).textContent='terminé');
+        ['cd-btn','fs-cd-btn'].forEach(id=>document.getElementById(id).textContent='Démarrer');
+        playBeep(3);
+      }
+    },1000);
+  } else {
+    clearInterval(cdInterval);cdRunning=false;
+    ['cd-btn','fs-cd-btn'].forEach(id=>document.getElementById(id).textContent='Reprendre');
+    ['cd-status','fs-cd-status'].forEach(id=>document.getElementById(id).textContent='en pause');
+    document.getElementById('cd-display').className='mod-display';
+    document.getElementById('fs-cd-display').className='fs-mod-display';
+  }
+}
+function cdReset(){
+  clearInterval(cdInterval);cdRunning=false;
+  ['cd-btn','fs-cd-btn'].forEach(id=>document.getElementById(id).textContent='Démarrer');
+  ['cd-status','fs-cd-status'].forEach(id=>document.getElementById(id).textContent='prêt');
+  document.getElementById('cd-display').className='mod-display';
+  document.getElementById('fs-cd-display').className='fs-mod-display';
+  cdRemaining=0;
+  ['cd-h','fs-cd-h'].forEach(id=>document.getElementById(id).value=0);
+  ['cd-m','fs-cd-m'].forEach(id=>document.getElementById(id).value=5);
+  ['cd-s','fs-cd-s'].forEach(id=>document.getElementById(id).value=0);
+  syncCd();
+}
+
+// ALARMS
+let alarms=[],ringingId=null,ringInterval=null,audioCtx=null;
+function loadAlarms(){try{const r=localStorage.getItem('alarms_v1');if(r)alarms=JSON.parse(r);}catch(e){alarms=[];}}
+function saveAlarms(){try{localStorage.setItem('alarms_v1',JSON.stringify(alarms));}catch(e){}}
+function getAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function playBeep(times=1,interval=400){
+  try{const ctx=getAudio();
+    for(let i=0;i<times;i++){
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);o.type='sine';o.frequency.value=880;
+      g.gain.setValueAtTime(.3,ctx.currentTime+i*(interval/1000));
+      g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+i*(interval/1000)+.3);
+      o.start(ctx.currentTime+i*(interval/1000));o.stop(ctx.currentTime+i*(interval/1000)+.3);
+    }
+  }catch(e){}
+}
+function alarmAdd(){
+  const time=document.getElementById('alarm-time').value;if(!time)return;
+  const label=document.getElementById('alarm-label').value.trim()||'';
+  alarms.push({id:Date.now(),time,label,active:true});
+  document.getElementById('alarm-label').value='';
+  saveAlarms();renderAlarms();
+}
+function alarmDelete(id){alarms=alarms.filter(a=>a.id!==id);saveAlarms();renderAlarms();}
+function alarmToggle(id){const a=alarms.find(a=>a.id===id);if(a){a.active=!a.active;saveAlarms();renderAlarms();}}
+function renderAlarms(){
+  const list=document.getElementById('alarm-list');list.innerHTML='';
+  const active=alarms.filter(a=>a.active).length;
+  document.getElementById('alarm-status').textContent=active>0?active+' active'+(active>1?'s':''):'inactive';
+  alarms.forEach(a=>{
+    const el=document.createElement('div');el.className='alarm-item';
+    el.innerHTML=`<span class="alarm-item-time">${a.time}</span><span class="alarm-item-label">${a.label||'—'}</span><button class="atoggle${a.active?' on':''}" onclick="alarmToggle(${a.id})"></button><button class="adel" onclick="alarmDelete(${a.id})">✕</button>`;
+    list.appendChild(el);
+  });
+}
+function checkAlarms(now){
+  const hhmm=pad(now.getHours())+':'+pad(now.getMinutes());
+  if(now.getSeconds()!==0)return;
+  alarms.forEach(a=>{
+    if(a.active&&a.time===hhmm&&ringingId!==a.id){
+      ringingId=a.id;
+      document.getElementById('alarm-banner').textContent=(a.label?'Alarme — '+a.label:'Alarme')+'  ·  Cliquer pour arrêter';
+      document.getElementById('alarm-banner').classList.add('show');
+      document.getElementById('alarm-stop-btn').style.display='flex';
+      document.getElementById('alarm-status').textContent='SONNE';
+      playBeep(3);ringInterval=setInterval(()=>playBeep(3),3000);
+    }
+  });
+}
+function alarmStop(){
+  clearInterval(ringInterval);ringingId=null;
+  document.getElementById('alarm-banner').classList.remove('show');
+  document.getElementById('alarm-stop-btn').style.display='none';
+  renderAlarms();
+}
+
+// INIT
+loadAlarms();renderAlarms();cdUpdate();initAnalog();
+updateMainClock();setInterval(updateMainClock,1000);
+</script>
+</body>
+</html>
